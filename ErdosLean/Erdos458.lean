@@ -1,4 +1,5 @@
 import FormalConjectures.ErdosProblems.«458»
+import FormalConjectures.Wikipedia.LegendreConjecture
 
 /-!
 # Erdős 458: trabajo propio
@@ -188,16 +189,16 @@ theorem mul_lt_of_sq_cube {a b p : ℕ} (h32 : 32 ≤ p) (ha : a ^ 2 < 2 * p) (h
       _ = p ^ 6 := by ring
   exact lt_of_pow_lt_pow_left₀ 6 (Nat.zero_le _) (by omega)
 
-/-- Núcleo del paso condicional. Sea `(p, p')` un hueco entre primos consecutivos con
-`p ≥ 32`. Si `(p' - p)² ≤ p` (hipótesis tipo Legendre) y el hueco contiene como mucho dos
-potencias de primo, entonces `gapFactor p (p' - 1) < p`. -/
-theorem gapFactor_lt_of_hyp {p p' : ℕ} (h32 : 32 ≤ p) (hlt : p < p')
-    (hno : ∀ c < p', p < c → ¬ c.Prime) (H1 : (p' - p) ^ 2 ≤ p)
+/-- Núcleo del paso condicional, con las hipótesis en forma abstracta. Sea `(p, p')` un hueco
+sin primos con `p ≥ 32` y `p' ≤ 2p`. Si el hueco no contiene dos cuadrados `a² < b²` y contiene
+como mucho dos potencias de primo, entonces `gapFactor p (p' - 1) < p`. -/
+theorem gapFactor_lt_core {p p' : ℕ} (h32 : 32 ≤ p) (h2p : p' ≤ 2 * p)
+    (hno : ∀ c < p', p < c → ¬ c.Prime)
+    (hsq : ∀ a b : ℕ, p < a ^ 2 → a < b → b ^ 2 < p' → False)
     (H2 : ((Finset.Ioc p (p' - 1)).filter IsPrimePow).card ≤ 2) :
     gapFactor p (p' - 1) < p := by
   set S := (Finset.Ioc p (p' - 1)).filter IsPrimePow with hS
   have hgap : gapFactor p (p' - 1) = ∏ m ∈ S, m.minFac := rfl
-  have hd : p' - p ≤ p := le_trans (Nat.le_self_pow two_ne_zero _) H1
   have hmem : ∀ m ∈ S, m ∈ Finset.Ioc p (p' - 1) ∧ IsPrimePow m := fun m hm =>
     Finset.mem_filter.mp hm
   rw [hgap]
@@ -236,28 +237,39 @@ theorem gapFactor_lt_of_hyp {p p' : ℕ} (h32 : 32 ≤ p) (hlt : p < p')
       by_cases hj3 : 3 ≤ j
       · have hb3 : b ^ 3 ≤ b ^ j := Nat.pow_le_pow_right hb.pos hj3
         exact mul_lt_of_sq_cube h32 (by omega) (by omega)
-      -- dos cuadrados de primos `a² < b²` en el hueco: imposible bajo `H1`
+      -- dos cuadrados de primos `a² < b²` en el hueco: lo excluye `hsq`
       exfalso
       have hi2 : i = 2 := by omega
       have hj2 : j = 2 := by omega
       subst hi2 hj2
       have hab : a < b := (Nat.pow_lt_pow_iff_left two_ne_zero).mp hlt'
-      obtain ⟨d, hd'⟩ : ∃ d, p' = p + d := ⟨p' - p, by omega⟩
-      rw [hd', Nat.add_sub_cancel_left] at H1
-      have hda : d < a := by
-        by_contra hc
-        push Not at hc
-        have : a * a ≤ d * d := Nat.mul_le_mul hc hc
-        nlinarith
-      have e1 : b ^ 2 < p + d := by omega
-      have hab1 : a + 1 ≤ b := hab
-      have e2 : (a + 1) * (a + 1) ≤ b * b := Nat.mul_le_mul hab1 hab1
-      have hsa : a ^ 2 = a * a := by ring
-      have hsb : b ^ 2 = b * b := by ring
-      nlinarith
+      exact hsq a b hxI.1 hab (by omega)
     rcases lt_or_gt_of_ne hxy with hl | hl
     · exact key x y (by rw [hxyS]; simp) (by rw [hxyS]; simp) hl
     · rw [mul_comm]; exact key y x (by rw [hxyS]; simp) (by rw [hxyS]; simp) hl
+
+/-- Versión con `H1`: sea `(p, p')` un hueco entre primos consecutivos con `p ≥ 32`. Si
+`(p' - p)² ≤ p` (hipótesis tipo Legendre fuerte) y el hueco contiene como mucho dos potencias de
+primo, entonces `gapFactor p (p' - 1) < p`. -/
+theorem gapFactor_lt_of_hyp {p p' : ℕ} (h32 : 32 ≤ p) (hlt : p < p')
+    (hno : ∀ c < p', p < c → ¬ c.Prime) (H1 : (p' - p) ^ 2 ≤ p)
+    (H2 : ((Finset.Ioc p (p' - 1)).filter IsPrimePow).card ≤ 2) :
+    gapFactor p (p' - 1) < p := by
+  have hd : p' - p ≤ p := le_trans (Nat.le_self_pow two_ne_zero _) H1
+  refine gapFactor_lt_core h32 (by omega) hno ?_ H2
+  intro a b hpa hab hbp
+  obtain ⟨d, hd'⟩ : ∃ d, p' = p + d := ⟨p' - p, by omega⟩
+  rw [hd', Nat.add_sub_cancel_left] at H1
+  have hda : d < a := by
+    by_contra hc
+    push Not at hc
+    have : a * a ≤ d * d := Nat.mul_le_mul hc hc
+    nlinarith
+  have hab1 : a + 1 ≤ b := hab
+  have e2 : (a + 1) * (a + 1) ≤ b * b := Nat.mul_le_mul hab1 hab1
+  have hsa : a ^ 2 = a * a := by ring
+  have hsb : b ^ 2 = b * b := by ring
+  nlinarith
 
 /-- Verificación finita: para todo primo `a < 127` y su primo siguiente `b ≤ 2a`,
 `gapFactor a (b - 1) < a`. -/
@@ -310,6 +322,70 @@ theorem erdos_458_of_gapHyp (h : ∀ k, 127 ≤ Nat.nth Nat.Prime k → GapHyp k
   intro k
   rw [erdos_458_iff, nth_Prime_eq]
   exact gapFactor_lt_of_gapHyp k (h k)
+
+/- ## Versión con la conjetura de Legendre -/
+
+/-- Enunciado de la conjetura de Legendre, copiado literalmente de
+`LegendreConjecture.legendre_conjecture` (formal-conjectures,
+`FormalConjectures/Wikipedia/LegendreConjecture.lean`): siempre hay un primo entre dos
+cuadrados consecutivos. -/
+abbrev LegendreStatement : Prop :=
+  ∀ n ≥ 1, ∃ p ∈ Set.Ioo (n ^ 2) ((n + 1) ^ 2), Nat.Prime p
+
+/-- `LegendreStatement` es exactamente el tipo de `LegendreConjecture.legendre_conjecture`. -/
+example : LegendreStatement = type_of% @LegendreConjecture.legendre_conjecture := rfl
+
+/-- Bajo Legendre, un hueco sin primos `(p, p')` no contiene dos cuadrados `a² < b²`:
+entre `a²` y `(a+1)² ≤ b²` habría un primo. -/
+theorem no_two_squares_of_legendre (hL : LegendreStatement) {p p' : ℕ}
+    (hno : ∀ c < p', p < c → ¬ c.Prime) (a b : ℕ) (hpa : p < a ^ 2) (hab : a < b)
+    (hbp : b ^ 2 < p') : False := by
+  have ha1 : 1 ≤ a := by
+    rcases Nat.eq_zero_or_pos a with h | h
+    · subst h; simp at hpa
+    · exact h
+  obtain ⟨c, hc, hcp⟩ := hL a ha1
+  rw [Set.mem_Ioo] at hc
+  have hab2 : (a + 1) ^ 2 ≤ b ^ 2 := Nat.pow_le_pow_left hab 2
+  exact hno c (by omega) (by omega) hcp
+
+/-- Bertrand: `p_{k+1} ≤ 2 p_k`. -/
+theorem nth_prime_succ_le_two_mul (k : ℕ) :
+    Nat.nth Nat.Prime (k + 1) ≤ 2 * Nat.nth Nat.Prime k := by
+  obtain ⟨q, hq, hpq, hq2⟩ :=
+    Nat.exists_prime_lt_and_le_two_mul _ (Nat.prime_nth_prime k).ne_zero
+  by_contra hc
+  push Not at hc
+  have := Nat.le_nth_of_lt_nth_succ (k := k) (by omega) hq
+  omega
+
+/-- Hipótesis `H2` sobre el hueco `(p_k, p_{k+1})`: contiene como mucho dos potencias de primo. -/
+def GapH2 (k : ℕ) : Prop :=
+  ((Finset.Ioc (Nat.nth Nat.Prime k) (Nat.nth Nat.Prime (k + 1) - 1)).filter
+    IsPrimePow).card ≤ 2
+
+/-- **Teorema condicional del #458 con Legendre.** Si se cumple la conjetura de Legendre y todo
+hueco `(p_k, p_{k+1})` con `p_k ≥ 127` contiene como mucho dos potencias de primo, entonces se
+cumple el enunciado de `Erdos458.erdos_458`. -/
+theorem erdos_458_of_legendre (hL : LegendreStatement)
+    (hH2 : ∀ k, 127 ≤ Nat.nth Nat.Prime k → GapH2 k) :
+    ∀ k : ℕ, lcm_upto ((k + 1).nth Prime - 1) < k.nth Prime * lcm_upto (k.nth Prime) := by
+  intro k
+  rw [erdos_458_iff, nth_Prime_eq]
+  have hlt := nth_prime_lt_succ k
+  have hp : (Nat.nth Nat.Prime k).Prime := Nat.prime_nth_prime k
+  have hno : ∀ c < Nat.nth Nat.Prime (k + 1), Nat.nth Nat.Prime k < c → ¬ c.Prime :=
+    fun c hc1 hc2 hc => by
+      have := Nat.le_nth_of_lt_nth_succ (k := k) hc1 hc
+      omega
+  have h2p := nth_prime_succ_le_two_mul k
+  by_cases h127 : 127 ≤ Nat.nth Nat.Prime k
+  · exact gapFactor_lt_core (by omega) h2p hno (no_two_squares_of_legendre hL hno) (hH2 k h127)
+  · refine gapFactor_lt_small _ (Finset.mem_range.mpr (by omega)) hp _
+      (Finset.mem_range.mpr (by omega)) (Nat.prime_nth_prime (k + 1)) hlt ?_
+    intro c hc
+    rw [Finset.mem_Ioo] at hc
+    exact hno c hc.2 hc.1
 
 -- Comprobaciones rápidas
 example : lcm_upto 8 = 2 * lcm_upto 7 := by decide

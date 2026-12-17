@@ -1,0 +1,13 @@
+name = "erdos_lean"
+defaultTargets = ["ErdosLean"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "formal_conjectures"
+git = "https://github.com/google-deepmind/formal-conjectures"
+rev = "main"
+
+[[lean_lib]]
+name = "ErdosLean"

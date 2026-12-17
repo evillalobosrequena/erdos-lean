@@ -106,8 +106,64 @@ theorem lcm_upto_succ (n : ℕ) :
       hpp ((isPrimePow_nat_iff _).mpr ⟨q, _, hq, Nat.pos_of_ne_zero hq0, e⟩)
     exact dvd_lcm_upto (Nat.one_le_pow _ _ hq.pos) (by omega)
 
+/- ## Paso 2: reducción al factor de hueco -/
+
+/-- Producto de `minFac m` sobre las potencias de primo `m ∈ (a, b]`. -/
+def gapFactor (a b : ℕ) : ℕ :=
+  ∏ m ∈ Finset.Ioc a b with IsPrimePow m, m.minFac
+
+/-- Para `a ≤ b`, `lcm(1, …, b) = gapFactor a b * lcm(1, …, a)`. -/
+theorem lcm_upto_eq_gapFactor_mul (a b : ℕ) (h : a ≤ b) :
+    lcm_upto b = gapFactor a b * lcm_upto a := by
+  induction b, h using Nat.le_induction with
+  | base => simp [gapFactor]
+  | succ b hab ih =>
+    rw [lcm_upto_succ, gapFactor, Finset.prod_filter, Finset.prod_Ioc_succ_top hab,
+      ← Finset.prod_filter, ← gapFactor]
+    split_ifs <;> rw [ih] <;> ring
+
+/-- `nth Prime` (primo en el sentido de monoides) coincide con `nth Nat.Prime`. -/
+theorem nth_Prime_eq : Nat.nth (Prime : ℕ → Prop) = Nat.nth Nat.Prime :=
+  congrArg Nat.nth (funext fun _ => propext Nat.prime_iff.symm)
+
+theorem nth_prime_lt_succ (k : ℕ) : Nat.nth Nat.Prime k < Nat.nth Nat.Prime (k + 1) :=
+  Nat.nth_strictMono Nat.infinite_setOfPred_prime (Nat.lt_succ_self k)
+
+/-- La desigualdad de Erdős 458 para `k` equivale a `gapFactor p_k (p_{k+1} - 1) < p_k`. -/
+theorem erdos_458_iff (k : ℕ) :
+    lcm_upto ((k + 1).nth Prime - 1) < k.nth Prime * lcm_upto (k.nth Prime) ↔
+      gapFactor (k.nth Prime) ((k + 1).nth Prime - 1) < k.nth Prime := by
+  rw [nth_Prime_eq]
+  have hlt := nth_prime_lt_succ k
+  rw [lcm_upto_eq_gapFactor_mul (Nat.nth Nat.Prime k) _ (by omega)]
+  exact Nat.mul_lt_mul_right (Nat.pos_of_ne_zero (lcm_upto_ne_zero _))
+
+/-- El problema 458 completo equivale a la cota del factor de hueco para todo `k`. -/
+theorem erdos_458_iff_gapFactor :
+    (∀ k : ℕ, lcm_upto ((k + 1).nth Prime - 1) < k.nth Prime * lcm_upto (k.nth Prime)) ↔
+      ∀ k : ℕ, gapFactor (k.nth Prime) ((k + 1).nth Prime - 1) < k.nth Prime :=
+  forall_congr' erdos_458_iff
+
+/-- En el hueco `(p_k, p_{k+1})` no hay primos, así que toda potencia de primo `m` ahí
+es `q^j` con `j ≥ 2`; en particular `minFac m ^ 2 ≤ m`. -/
+theorem minFac_sq_le_of_mem_gap {k m : ℕ} (hm : m ∈ Finset.Ioc (k.nth Prime) ((k + 1).nth Prime - 1))
+    (hpp : IsPrimePow m) : m.minFac ^ 2 ≤ m := by
+  rw [nth_Prime_eq, Finset.mem_Ioc] at hm
+  obtain ⟨q, j, hq, hj, rfl⟩ := (isPrimePow_nat_iff _).mp hpp
+  rw [hq.pow_minFac hj.ne']
+  have hj2 : 2 ≤ j := by
+    by_contra hc
+    have hj1 : j = 1 := by omega
+    subst hj1
+    rw [pow_one] at hm
+    have := Nat.le_nth_of_lt_nth_succ (k := k) (by omega) hq
+    omega
+  exact Nat.pow_le_pow_right hq.pos hj2
+
 -- Comprobaciones rápidas
 example : lcm_upto 8 = 2 * lcm_upto 7 := by decide
 example : lcm_upto 6 = lcm_upto 5 := by decide
+example : gapFactor 7 10 = 6 := by decide +kernel
+example : gapFactor 23 28 = 15 := by decide +kernel
 
 end Erdos458Work

@@ -160,6 +160,157 @@ theorem minFac_sq_le_of_mem_gap {k m : ℕ} (hm : m ∈ Finset.Ioc (k.nth Prime)
     omega
   exact Nat.pow_le_pow_right hq.pos hj2
 
+/- ## Paso 3: teorema condicional -/
+
+/-- Toda potencia de primo de un hueco sin primos `(p, p')` es `q ^ j` con `j ≥ 2`. -/
+theorem primePow_of_mem_gap {p p' m : ℕ} (hno : ∀ c < p', p < c → ¬ c.Prime)
+    (hm : m ∈ Finset.Ioc p (p' - 1)) (hpp : IsPrimePow m) :
+    ∃ q j, q.Prime ∧ 2 ≤ j ∧ q ^ j = m ∧ m.minFac = q := by
+  obtain ⟨q, j, hq, hj, rfl⟩ := (isPrimePow_nat_iff _).mp hpp
+  refine ⟨q, j, hq, ?_, rfl, hq.pow_minFac hj.ne'⟩
+  rw [Finset.mem_Ioc] at hm
+  by_contra hc
+  have hj1 : j = 1 := by omega
+  subst hj1
+  rw [pow_one] at hm
+  exact hno q (by omega) (by omega) hq
+
+/-- Cota aritmética: si `a² < 2p`, `b³ < 2p` y `p ≥ 32`, entonces `a·b < p`
+(porque `(ab)^6 < (2p)^5 ≤ p^6`). -/
+theorem mul_lt_of_sq_cube {a b p : ℕ} (h32 : 32 ≤ p) (ha : a ^ 2 < 2 * p) (hb : b ^ 3 < 2 * p) :
+    a * b < p := by
+  have h1 : (a * b) ^ 6 = (a ^ 2) ^ 3 * (b ^ 3) ^ 2 := by ring
+  have h2 : (a ^ 2) ^ 3 * (b ^ 3) ^ 2 < (2 * p) ^ 3 * (2 * p) ^ 2 :=
+    Nat.mul_lt_mul'' (Nat.pow_lt_pow_left ha (by norm_num)) (Nat.pow_lt_pow_left hb (by norm_num))
+  have h3 : (2 * p) ^ 3 * (2 * p) ^ 2 ≤ p ^ 6 := by
+    calc (2 * p) ^ 3 * (2 * p) ^ 2 = 32 * p ^ 5 := by ring
+      _ ≤ p * p ^ 5 := Nat.mul_le_mul_right _ h32
+      _ = p ^ 6 := by ring
+  exact lt_of_pow_lt_pow_left₀ 6 (Nat.zero_le _) (by omega)
+
+/-- Núcleo del paso condicional. Sea `(p, p')` un hueco entre primos consecutivos con
+`p ≥ 32`. Si `(p' - p)² ≤ p` (hipótesis tipo Legendre) y el hueco contiene como mucho dos
+potencias de primo, entonces `gapFactor p (p' - 1) < p`. -/
+theorem gapFactor_lt_of_hyp {p p' : ℕ} (h32 : 32 ≤ p) (hlt : p < p')
+    (hno : ∀ c < p', p < c → ¬ c.Prime) (H1 : (p' - p) ^ 2 ≤ p)
+    (H2 : ((Finset.Ioc p (p' - 1)).filter IsPrimePow).card ≤ 2) :
+    gapFactor p (p' - 1) < p := by
+  set S := (Finset.Ioc p (p' - 1)).filter IsPrimePow with hS
+  have hgap : gapFactor p (p' - 1) = ∏ m ∈ S, m.minFac := rfl
+  have hd : p' - p ≤ p := le_trans (Nat.le_self_pow two_ne_zero _) H1
+  have hmem : ∀ m ∈ S, m ∈ Finset.Ioc p (p' - 1) ∧ IsPrimePow m := fun m hm =>
+    Finset.mem_filter.mp hm
+  rw [hgap]
+  rcases (show S.card = 0 ∨ S.card = 1 ∨ S.card = 2 by omega) with h | h | h
+  · rw [Finset.card_eq_zero.mp h, Finset.prod_empty]; omega
+  · obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h
+    rw [hx, Finset.prod_singleton]
+    obtain ⟨hxI, hxp⟩ := hmem x (by rw [hx]; exact Finset.mem_singleton_self x)
+    obtain ⟨q, j, hq, hj, rfl, hmin⟩ := primePow_of_mem_gap hno hxI hxp
+    rw [hmin]
+    rw [Finset.mem_Ioc] at hxI
+    have hq2 : q ^ 2 ≤ q ^ j := Nat.pow_le_pow_right hq.pos hj
+    by_contra hc
+    push Not at hc
+    have : p * p ≤ q * q := Nat.mul_le_mul hc hc
+    have hx2 : q ^ j < 2 * p := by omega
+    have hsq : q ^ 2 = q * q := by ring
+    nlinarith
+  · obtain ⟨x, y, hxy, hxyS⟩ := Finset.card_eq_two.mp h
+    rw [hxyS, Finset.prod_pair hxy]
+    -- caso ordenado `x < y`
+    have key : ∀ x y, x ∈ S → y ∈ S → x < y → x.minFac * y.minFac < p := by
+      intro x y hx hy hlt'
+      obtain ⟨hxI, hxp⟩ := hmem x hx
+      obtain ⟨hyI, hyp⟩ := hmem y hy
+      obtain ⟨a, i, ha, hi, rfl, hma⟩ := primePow_of_mem_gap hno hxI hxp
+      obtain ⟨b, j, hb, hj, rfl, hmb⟩ := primePow_of_mem_gap hno hyI hyp
+      rw [hma, hmb]
+      rw [Finset.mem_Ioc] at hxI hyI
+      have ha2 : a ^ 2 ≤ a ^ i := Nat.pow_le_pow_right ha.pos hi
+      have hb2 : b ^ 2 ≤ b ^ j := Nat.pow_le_pow_right hb.pos hj
+      by_cases hi3 : 3 ≤ i
+      · have ha3 : a ^ 3 ≤ a ^ i := Nat.pow_le_pow_right ha.pos hi3
+        rw [mul_comm]
+        exact mul_lt_of_sq_cube h32 (by omega) (by omega)
+      by_cases hj3 : 3 ≤ j
+      · have hb3 : b ^ 3 ≤ b ^ j := Nat.pow_le_pow_right hb.pos hj3
+        exact mul_lt_of_sq_cube h32 (by omega) (by omega)
+      -- dos cuadrados de primos `a² < b²` en el hueco: imposible bajo `H1`
+      exfalso
+      have hi2 : i = 2 := by omega
+      have hj2 : j = 2 := by omega
+      subst hi2 hj2
+      have hab : a < b := (Nat.pow_lt_pow_iff_left two_ne_zero).mp hlt'
+      obtain ⟨d, hd'⟩ : ∃ d, p' = p + d := ⟨p' - p, by omega⟩
+      rw [hd', Nat.add_sub_cancel_left] at H1
+      have hda : d < a := by
+        by_contra hc
+        push Not at hc
+        have : a * a ≤ d * d := Nat.mul_le_mul hc hc
+        nlinarith
+      have e1 : b ^ 2 < p + d := by omega
+      have hab1 : a + 1 ≤ b := hab
+      have e2 : (a + 1) * (a + 1) ≤ b * b := Nat.mul_le_mul hab1 hab1
+      have hsa : a ^ 2 = a * a := by ring
+      have hsb : b ^ 2 = b * b := by ring
+      nlinarith
+    rcases lt_or_gt_of_ne hxy with hl | hl
+    · exact key x y (by rw [hxyS]; simp) (by rw [hxyS]; simp) hl
+    · rw [mul_comm]; exact key y x (by rw [hxyS]; simp) (by rw [hxyS]; simp) hl
+
+/-- Verificación finita: para todo primo `a < 127` y su primo siguiente `b ≤ 2a`,
+`gapFactor a (b - 1) < a`. -/
+theorem gapFactor_lt_small :
+    ∀ a ∈ Finset.range 127, a.Prime → ∀ b ∈ Finset.range (2 * a + 1), b.Prime → a < b →
+      (∀ c ∈ Finset.Ioo a b, ¬ c.Prime) → gapFactor a (b - 1) < a := by
+  decide +kernel
+
+/-- Hipótesis sobre el hueco `(p_k, p_{k+1})`:
+* `H1`: `(p_{k+1} - p_k)² ≤ p_k` (huecos menores que `√p_k`, tipo Legendre/Cramér);
+* `H2`: el hueco contiene como mucho dos potencias de primo.
+
+Contexto numérico (comprobado fuera de Lean hasta `10^8`): ningún hueco contiene tres o más
+potencias de primo; los únicos huecos con potencias de primo y `p_{k+1} - p_k ≥ √p_k` son
+`(3,5)`, `(7,11)`, `(13,17)`, `(23,29)`, `(31,37)`, `(47,53)` y `(113,127)`, todos con
+`p_k < 127`, que se cubren con la verificación finita `gapFactor_lt_small`. -/
+def GapHyp (k : ℕ) : Prop :=
+  (Nat.nth Nat.Prime (k + 1) - Nat.nth Nat.Prime k) ^ 2 ≤ Nat.nth Nat.Prime k ∧
+    ((Finset.Ioc (Nat.nth Nat.Prime k) (Nat.nth Nat.Prime (k + 1) - 1)).filter
+      IsPrimePow).card ≤ 2
+
+/-- La cota del factor de hueco vale para `p_k < 127` (verificación finita + Bertrand) y,
+para `p_k ≥ 127`, bajo `GapHyp k`. -/
+theorem gapFactor_lt_of_gapHyp (k : ℕ) (h : 127 ≤ Nat.nth Nat.Prime k → GapHyp k) :
+    gapFactor (Nat.nth Nat.Prime k) (Nat.nth Nat.Prime (k + 1) - 1) < Nat.nth Nat.Prime k := by
+  have hlt := nth_prime_lt_succ k
+  have hp : (Nat.nth Nat.Prime k).Prime := Nat.prime_nth_prime k
+  have hno : ∀ c < Nat.nth Nat.Prime (k + 1), Nat.nth Nat.Prime k < c → ¬ c.Prime :=
+    fun c hc1 hc2 hc => by
+      have := Nat.le_nth_of_lt_nth_succ (k := k) hc1 hc
+      omega
+  by_cases h127 : 127 ≤ Nat.nth Nat.Prime k
+  · obtain ⟨H1, H2⟩ := h h127
+    exact gapFactor_lt_of_hyp (by omega) hlt hno H1 H2
+  · obtain ⟨q, hq, hpq, hq2⟩ := Nat.exists_prime_lt_and_le_two_mul _ hp.ne_zero
+    have hp'q : Nat.nth Nat.Prime (k + 1) ≤ q := by
+      by_contra hc
+      push Not at hc
+      exact hno q hc hpq hq
+    refine gapFactor_lt_small _ (Finset.mem_range.mpr (by omega)) hp _
+      (Finset.mem_range.mpr (by omega)) (Nat.prime_nth_prime (k + 1)) hlt ?_
+    intro c hc
+    rw [Finset.mem_Ioo] at hc
+    exact hno c hc.2 hc.1
+
+/-- **Teorema condicional del #458.** Si todo hueco `(p_k, p_{k+1})` con `p_k ≥ 127`
+satisface `GapHyp k`, entonces se cumple el enunciado de `Erdos458.erdos_458`. -/
+theorem erdos_458_of_gapHyp (h : ∀ k, 127 ≤ Nat.nth Nat.Prime k → GapHyp k) :
+    ∀ k : ℕ, lcm_upto ((k + 1).nth Prime - 1) < k.nth Prime * lcm_upto (k.nth Prime) := by
+  intro k
+  rw [erdos_458_iff, nth_Prime_eq]
+  exact gapFactor_lt_of_gapHyp k (h k)
+
 -- Comprobaciones rápidas
 example : lcm_upto 8 = 2 * lcm_upto 7 := by decide
 example : lcm_upto 6 = lcm_upto 5 := by decide

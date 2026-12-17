@@ -1,0 +1,30 @@
+name: lean
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+      - name: Informe de axiomas
+        run: |
+          lake build 2>&1 | tee build.txt
+          lake env lean scripts/Axioms.lean > axioms.txt 2>&1 || echo "ERROR: scripts/Axioms.lean falló" >> axioms.txt
+      - name: Resumen del job
+        if: always()
+        run: bash scripts/summary.sh >> "$GITHUB_STEP_SUMMARY"
+      - name: Subir axioms.txt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axioms
+          path: axioms.txt
+          if-no-files-found: warn
+      - name: Comprobar que no hay sorry sin permitir
+        run: |
+          if grep -qE '^(SORRY |ERROR)|error:' axioms.txt; then
+            echo "Hay teoremas con sorry no permitidos o errores en el informe."
+            exit 1
+          fi

@@ -190,11 +190,11 @@ theorem mul_lt_of_sq_cube {a b p : ℕ} (h32 : 32 ≤ p) (ha : a ^ 2 < 2 * p) (h
   exact lt_of_pow_lt_pow_left₀ 6 (Nat.zero_le _) (by omega)
 
 /-- Núcleo del paso condicional, con las hipótesis en forma abstracta. Sea `(p, p')` un hueco
-sin primos con `p ≥ 32` y `p' ≤ 2p`. Si el hueco no contiene dos cuadrados `a² < b²` y contiene
+sin primos con `p ≥ 32` y `p' ≤ 2p`. Si el hueco no contiene dos cuadrados de primos `a² < b²` y contiene
 como mucho dos potencias de primo, entonces `gapFactor p (p' - 1) < p`. -/
 theorem gapFactor_lt_core {p p' : ℕ} (h32 : 32 ≤ p) (h2p : p' ≤ 2 * p)
     (hno : ∀ c < p', p < c → ¬ c.Prime)
-    (hsq : ∀ a b : ℕ, p < a ^ 2 → a < b → b ^ 2 < p' → False)
+    (hsq : ∀ a b : ℕ, a.Prime → b.Prime → p < a ^ 2 → a < b → b ^ 2 < p' → False)
     (H2 : ((Finset.Ioc p (p' - 1)).filter IsPrimePow).card ≤ 2) :
     gapFactor p (p' - 1) < p := by
   set S := (Finset.Ioc p (p' - 1)).filter IsPrimePow with hS
@@ -243,7 +243,7 @@ theorem gapFactor_lt_core {p p' : ℕ} (h32 : 32 ≤ p) (h2p : p' ≤ 2 * p)
       have hj2 : j = 2 := by omega
       subst hi2 hj2
       have hab : a < b := (Nat.pow_lt_pow_iff_left two_ne_zero).mp hlt'
-      exact hsq a b hxI.1 hab (by omega)
+      exact hsq a b ha hb hxI.1 hab (by omega)
     rcases lt_or_gt_of_ne hxy with hl | hl
     · exact key x y (by rw [hxyS]; simp) (by rw [hxyS]; simp) hl
     · rw [mul_comm]; exact key y x (by rw [hxyS]; simp) (by rw [hxyS]; simp) hl
@@ -257,7 +257,7 @@ theorem gapFactor_lt_of_hyp {p p' : ℕ} (h32 : 32 ≤ p) (hlt : p < p')
     gapFactor p (p' - 1) < p := by
   have hd : p' - p ≤ p := le_trans (Nat.le_self_pow two_ne_zero _) H1
   refine gapFactor_lt_core h32 (by omega) hno ?_ H2
-  intro a b hpa hab hbp
+  intro a b _ _ hpa hab hbp
   obtain ⟨d, hd'⟩ : ∃ d, p' = p + d := ⟨p' - p, by omega⟩
   rw [hd', Nat.add_sub_cancel_left] at H1
   have hda : d < a := by
@@ -380,7 +380,65 @@ theorem erdos_458_of_legendre (hL : LegendreStatement)
       omega
   have h2p := nth_prime_succ_le_two_mul k
   by_cases h127 : 127 ≤ Nat.nth Nat.Prime k
-  · exact gapFactor_lt_core (by omega) h2p hno (no_two_squares_of_legendre hL hno) (hH2 k h127)
+  · exact gapFactor_lt_core (by omega) h2p hno (fun a b _ _ => no_two_squares_of_legendre hL hno a b) (hH2 k h127)
+  · refine gapFactor_lt_small _ (Finset.mem_range.mpr (by omega)) hp _
+      (Finset.mem_range.mpr (by omega)) (Nat.prime_nth_prime (k + 1)) hlt ?_
+    intro c hc
+    rw [Finset.mem_Ioo] at hc
+    exact hno c hc.2 hc.1
+
+/- ## Versión con una hipótesis más débil que Legendre -/
+
+/-- Hipótesis "Legendre para cuadrados de primos": entre los cuadrados de dos primos
+consecutivos `p_k² < p_{k+1}²` siempre hay un primo. Es consecuencia de Legendre
+(`primeSqGap_of_legendre`) y es lo único que el argumento necesita de ella. -/
+def PrimeSqGap : Prop :=
+  ∀ k : ℕ, ∃ c, c.Prime ∧ Nat.nth Nat.Prime k ^ 2 < c ∧ c < Nat.nth Nat.Prime (k + 1) ^ 2
+
+/-- Legendre implica `PrimeSqGap`. -/
+theorem primeSqGap_of_legendre (hL : LegendreStatement) : PrimeSqGap := by
+  intro k
+  have hlt := nth_prime_lt_succ k
+  have h1 : 1 ≤ Nat.nth Nat.Prime k := (Nat.prime_nth_prime k).one_lt.le
+  obtain ⟨c, hc, hcp⟩ := hL _ h1
+  rw [Set.mem_Ioo] at hc
+  have : (Nat.nth Nat.Prime k + 1) ^ 2 ≤ Nat.nth Nat.Prime (k + 1) ^ 2 :=
+    Nat.pow_le_pow_left hlt 2
+  exact ⟨c, hcp, hc.1, by omega⟩
+
+/-- Bajo `PrimeSqGap`, un hueco sin primos `(p, p')` no contiene dos cuadrados de primos. -/
+theorem no_two_prime_squares_of_primeSqGap (hP : PrimeSqGap) {p p' : ℕ}
+    (hno : ∀ c < p', p < c → ¬ c.Prime) (a b : ℕ) (ha : a.Prime) (hb : b.Prime)
+    (hpa : p < a ^ 2) (hab : a < b) (hbp : b ^ 2 < p') : False := by
+  -- `a` es el primo número `i = count a`; el siguiente primo es `≤ b`
+  set i := Nat.count Nat.Prime a with hi
+  have hai : Nat.nth Nat.Prime i = a := Nat.nth_count ha
+  have hnext : Nat.nth Nat.Prime (i + 1) ≤ b := by
+    by_contra hcon
+    push Not at hcon
+    have := Nat.le_nth_of_lt_nth_succ (k := i) hcon hb
+    omega
+  obtain ⟨c, hc, h1, h2⟩ := hP i
+  rw [hai] at h1
+  have : Nat.nth Nat.Prime (i + 1) ^ 2 ≤ b ^ 2 := Nat.pow_le_pow_left hnext 2
+  exact hno c (by omega) (by omega) hc
+
+/-- **Teorema condicional del #458 con `PrimeSqGap`** (más débil que Legendre). -/
+theorem erdos_458_of_primeSqGap (hP : PrimeSqGap)
+    (hH2 : ∀ k, 127 ≤ Nat.nth Nat.Prime k → GapH2 k) :
+    ∀ k : ℕ, lcm_upto ((k + 1).nth Prime - 1) < k.nth Prime * lcm_upto (k.nth Prime) := by
+  intro k
+  rw [erdos_458_iff, nth_Prime_eq]
+  have hlt := nth_prime_lt_succ k
+  have hp : (Nat.nth Nat.Prime k).Prime := Nat.prime_nth_prime k
+  have hno : ∀ c < Nat.nth Nat.Prime (k + 1), Nat.nth Nat.Prime k < c → ¬ c.Prime :=
+    fun c hc1 hc2 hc => by
+      have := Nat.le_nth_of_lt_nth_succ (k := k) hc1 hc
+      omega
+  have h2p := nth_prime_succ_le_two_mul k
+  by_cases h127 : 127 ≤ Nat.nth Nat.Prime k
+  · exact gapFactor_lt_core (by omega) h2p hno (no_two_prime_squares_of_primeSqGap hP hno)
+      (hH2 k h127)
   · refine gapFactor_lt_small _ (Finset.mem_range.mpr (by omega)) hp _
       (Finset.mem_range.mpr (by omega)) (Nat.prime_nth_prime (k + 1)) hlt ?_
     intro c hc

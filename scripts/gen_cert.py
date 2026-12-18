@@ -135,6 +135,7 @@ def main():
 
 namespace Erdos458Work
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 /-- Datos del trozo {i}. -/
 def {name.lower()}Data{i} : List PowRec := [

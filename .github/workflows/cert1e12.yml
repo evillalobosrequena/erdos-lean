@@ -1,0 +1,41 @@
+name: cert-1e12
+# Verificación hasta 10^12 (200 módulos, ~3 h en un runner): aparte del CI principal para no
+# alargar cada push. Se lanza a mano o cuando cambian el certificado o sus dependencias.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ErdosLean/Upto1e12/**'
+      - 'ErdosLean/Upto1e12.lean'
+      - 'ErdosLean/Lucas.lean'
+      - 'ErdosLean/Cert.lean'
+      - 'ErdosLean/Erdos458.lean'
+      - 'lake-manifest.json'
+      - '.github/workflows/cert1e12.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+          build: false
+      - name: Certificado 10^12 (de dos en dos, por memoria)
+        run: |
+          lake build ErdosLean.Lucas
+          bash scripts/build_certs.sh 2 Upto1e12
+          lake build ErdosLean.Upto1e12
+      - name: Axiomas
+        run: |
+          lake env lean scripts/Axioms12.lean 2>&1 | tee ax12.txt
+          {
+            echo "# Erdős #458 hasta 10^12"
+            echo
+            echo '```'
+            cat ax12.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -qE 'sorryAx|ofReduceBool|error' ax12.txt; then exit 1; fi
+          grep -q "depends on axioms: \[propext, Classical.choice, Quot.sound\]" ax12.txt

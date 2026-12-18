@@ -12,7 +12,7 @@ jobs:
       - name: Certificados (de dos en dos, por memoria)
         run: |
           lake build ErdosLean.Lucas
-          bash scripts/build_certs.sh 2
+          bash scripts/build_certs.sh 2 Upto1e10
       - name: Informe de axiomas
         run: |
           lake build 2>&1 | tee build.txt

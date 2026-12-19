@@ -1,3 +1,5 @@
 /.lake
 axioms.txt
 build.txt
+/ErdosLean/Upto1e14/
+/ErdosLean/Upto1e14.lean

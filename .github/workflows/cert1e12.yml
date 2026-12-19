@@ -10,6 +10,9 @@ on:
       - 'ErdosLean/Lucas.lean'
       - 'ErdosLean/Cert.lean'
       - 'ErdosLean/Erdos458.lean'
+      - 'ErdosLean/Big.lean'
+      - 'ErdosLean/H2.lean'
+      - 'ErdosLean/H2Upto1e12.lean'
       - 'lake-manifest.json'
       - '.github/workflows/cert1e12.yml'
 jobs:
@@ -27,6 +30,8 @@ jobs:
           lake build ErdosLean.Lucas
           bash scripts/build_certs.sh 2 Upto1e12
           lake build ErdosLean.Upto1e12
+          bash scripts/build_certs.sh 2 Upto1e10
+          lake build ErdosLean.H2Upto1e12
       - name: Axiomas
         run: |
           lake env lean scripts/Axioms12.lean 2>&1 | tee ax12.txt
@@ -38,4 +43,4 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if grep -qE 'sorryAx|ofReduceBool|error' ax12.txt; then exit 1; fi
-          grep -q "depends on axioms: \[propext, Classical.choice, Quot.sound\]" ax12.txt
+          test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" ax12.txt)" = 2

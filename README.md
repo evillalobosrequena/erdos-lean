@@ -19,6 +19,8 @@ Enunciado oficial: `Erdos458.erdos_458` de formal-conjectures,
 | Incondicional: las excepciones tienen densidad natural 0 | `erdos_458_density_zero` | `Density.lean` |
 | Incondicional para `p_k ≤ 10^10` (CI principal) | `erdos_458_upto1e10` | `Upto1e10.lean` |
 | Incondicional para `p_k ≤ 10^12` (workflow `cert-1e12`) | `erdos_458_upto1e12` | `Upto1e12.lean` |
+| H2 (a lo sumo dos potencias de primo por hueco) para `p_k ≤ 10^10` | `gapH2_upto1e10` | `H2.lean` |
+| H2 para `p_k ≤ 10^12` (workflow `cert-1e12`) | `gapH2_upto1e12` | `H2Upto1e12.lean` |
 | Incondicional para `p_k ≤ 10^14` (sólo local, ver abajo) | `erdos_458_upto1e14` | generado |
 
 Todo usa sólo `propext`, `Classical.choice` y `Quot.sound`; las verificaciones numéricas se
@@ -28,7 +30,7 @@ la compilación.
 
 ### Reproducir la verificación hasta 10^14
 
-Los datos (233 módulos, ~223 MB de Lean) no están en el repositorio. Se regeneran de forma
+Los datos (232 módulos, ~223 MB de Lean) no están en el repositorio. Se regeneran de forma
 determinista y se comprueban contra `scripts/Upto1e14.sha256`:
 
 ```

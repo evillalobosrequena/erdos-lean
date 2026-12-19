@@ -4,6 +4,7 @@ import ErdosLean.Lucas
 import ErdosLean.Big
 import ErdosLean.Density
 import ErdosLean.Upto1e10
+import ErdosLean.H2
 
 /-!
 # ErdosLean

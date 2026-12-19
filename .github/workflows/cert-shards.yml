@@ -1,0 +1,104 @@
+name: cert-1e14
+# Verificación repartida entre varias máquinas (sólo a mano). Cada trozo regenera sus módulos,
+# comprueba sus huellas SHA-256 y los compila; el job final los junta, compila el teorema y H2,
+# y comprueba los axiomas. `Ci1e10` es un ensayo barato del mismo circuito.
+on:
+  workflow_dispatch:
+    inputs:
+      cert:
+        description: Certificado
+        type: choice
+        options: [Ci1e10, Upto1e14]
+        default: Ci1e10
+permissions:
+  contents: read
+env:
+  CERT: ${{ inputs.cert }}
+  X: ${{ inputs.cert == 'Upto1e14' && '100000000000000' || '10000000000' }}
+  SHARDS: ${{ inputs.cert == 'Upto1e14' && '20' || '2' }}
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        k: ${{ fromJSON(inputs.cert == 'Upto1e14' && '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' || '[0,1]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+          build: false
+      - name: Regenerar los módulos y comprobar las huellas
+        run: |
+          python3 scripts/gen_big.py "$X" "$CERT" 4 --shard "${{ matrix.k }}/$SHARDS"
+          sha256sum -c --ignore-missing "scripts/$CERT.sha256"
+      - name: Compilar (de dos en dos, por memoria)
+        run: |
+          set -euo pipefail
+          lake build ErdosLean.Big
+          find "ErdosLean/$CERT" -name 'M*.lean' | sort -V | sed 's|/|.|g; s|\.lean$||' |
+            xargs -n 2 lake build
+      - name: Empaquetar
+        run: |
+          tar czf "shard-${{ matrix.k }}.tgz" "ErdosLean/$CERT" \
+            ".lake/build/lib/lean/ErdosLean/$CERT" ".lake/build/ir/ErdosLean/$CERT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.cert }}-shard-${{ matrix.k }}
+          path: shard-${{ matrix.k }}.tgz
+          retention-days: 5
+          compression-level: 0
+          overwrite: true
+  final:
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+          build: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ inputs.cert }}-shard-*
+          path: shards
+          merge-multiple: true
+      - name: Juntar los trozos y comprobar todas las huellas
+        run: |
+          set -euo pipefail
+          for f in shards/*.tgz; do tar xzf "$f"; rm "$f"; done
+          python3 scripts/gen_big.py "$X" "$CERT" 4 --assemble
+          sha256sum -c --quiet "scripts/$CERT.sha256"
+          df -h .
+      - name: Los módulos ya compilados se aceptan sin recompilar
+        run: |
+          set -euo pipefail
+          lake build ErdosLean.Big
+          find "ErdosLean/$CERT" -name 'M*.lean' | sort -V | sed 's|/|.|g; s|\.lean$||' |
+            xargs lake build --no-build
+      - name: Teorema final y H2
+        run: lake build "ErdosLean.${CERT}H2"
+      - name: Axiomas
+        run: |
+          set -euo pipefail
+          pre="${CERT,,}"
+          cat > ax.lean <<EOF
+          import ErdosLean.${CERT}H2
+          #check @Erdos458Work.erdos_458_$pre
+          #check @Erdos458Work.gapH2_$pre
+          #print axioms Erdos458Work.erdos_458_$pre
+          #print axioms Erdos458Work.gapH2_$pre
+          EOF
+          lake env lean ax.lean 2>&1 | tee ax.txt
+          {
+            echo "# Erdős #458: $CERT (X = $X)"
+            echo
+            echo '```'
+            cat ax.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -qE 'sorryAx|ofReduceBool|error' ax.txt; then exit 1; fi
+          test "$(grep -c 'depends on axioms: \[propext, Classical.choice, Quot.sound\]' ax.txt)" = 2

@@ -3,3 +3,7 @@ axioms.txt
 build.txt
 /ErdosLean/Upto1e14/
 /ErdosLean/Upto1e14.lean
+/ErdosLean/Upto1e14H2.lean
+/ErdosLean/Ci1e10/
+/ErdosLean/Ci1e10.lean
+/ErdosLean/Ci1e10H2.lean

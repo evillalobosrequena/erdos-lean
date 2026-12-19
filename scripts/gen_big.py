@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Genera el certificado v3 (ErdosLean/Big.lean) para Erdős 458 hasta X.
 
-Uso: python scripts/gen_big.py X NOMBRE [PROCESOS]
+Uso: python scripts/gen_big.py X NOMBRE [PROCESOS] [--shard K/N | --assemble]
+
+--shard K/N   escribe sólo los módulos i con i % N == K (para repartir entre máquinas).
+--assemble    escribe sólo los grupos, el teorema final y H2 (sin módulos).
+Ninguno de los dos modos toca el manifiesto.
 
 Escribe ErdosLean/<NOMBRE>/M<i>.lean (módulos), G<g>.lean (grupos) y ErdosLean/<NOMBRE>.lean
 (teorema final), y el manifiesto scripts/<NOMBRE>.sha256 con la huella de cada archivo.
@@ -10,7 +14,7 @@ existe con la huella correcta.
 
 El kernel de Lean comprueba los datos; un dato erróneo sólo hace fallar la compilación.
 """
-import hashlib, math, os, random, sys
+import argparse, hashlib, math, os, random, sys
 from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -106,21 +110,31 @@ def write(path, text):
 
 
 def main():
-    X = int(sys.argv[1]); name = sys.argv[2]
-    procs = int(sys.argv[3]) if len(sys.argv) > 3 else max(1, os.cpu_count() - 2)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("X", type=int)
+    ap.add_argument("name")
+    ap.add_argument("procs", type=int, nargs="?", default=max(1, os.cpu_count() - 2))
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--shard")
+    mode.add_argument("--assemble", action="store_true")
+    a = ap.parse_args()
+    X, name, procs = a.X, a.name, a.procs
+    k, n = map(int, a.shard.split("/")) if a.shard else (0, 1)
     L = 2 * X; B = math.isqrt(L) + 1
     pre = name.lower()
     mods = plan(L, B)
     os.makedirs(f"ErdosLean/{name}", exist_ok=True)
     print(f"{len(mods)} módulos, {sum(len(m) for m in mods)} teoremas", flush=True)
     todo = [(name, L, i, subs) for i, subs in enumerate(mods)
-            if not os.path.exists(f"ErdosLean/{name}/M{i}.lean")]
+            if not a.assemble and i % n == k and not os.path.exists(f"ErdosLean/{name}/M{i}.lean")]
     with Pool(procs) as pool:
         for k, text in enumerate(pool.imap(gen_module, todo)):
             i = todo[k][2]
             write(f"ErdosLean/{name}/M{i}.lean", text)
             if k % 10 == 0:
                 print(f"módulo {i} escrito ({k + 1}/{len(todo)})", flush=True)
+    if a.shard:
+        return
     # grupos
     groups = [list(range(g, min(g + GROUP_MODS, len(mods)))) for g in range(0, len(mods), GROUP_MODS)]
     for g, ms in enumerate(groups):
@@ -165,10 +179,25 @@ theorem erdos_458_{pre} :
 
 end Erdos458Work
 """)
+    write(f"ErdosLean/{name}H2.lean", f"""import ErdosLean.H2
+import ErdosLean.{name}
+
+/-! # H2 para `p_k ≤ {X}` (generado por `scripts/gen_big.py`) -/
+
+namespace Erdos458Work
+
+/-- **H2 incondicional hasta `{X}`.** -/
+theorem gapH2_{pre} : ∀ k : ℕ, Nat.nth Nat.Prime k ≤ {X} → GapH2 k :=
+  gapH2_upto_of_rangeGood {X} {B} (by norm_num) {pre}_range
+
+end Erdos458Work
+""")
+    if a.assemble:
+        return
     files = sorted(os.listdir(f"ErdosLean/{name}"), key=lambda s: (s[0], int(s[1:-5])))
     with open(f"scripts/{name}.sha256", "w", encoding="utf-8", newline="\n") as f:
-        for fn in files + [None]:
-            p = f"ErdosLean/{name}/{fn}" if fn else f"ErdosLean/{name}.lean"
+        paths = [f"ErdosLean/{name}/{fn}" for fn in files]
+        for p in paths + [f"ErdosLean/{name}.lean", f"ErdosLean/{name}H2.lean"]:
             f.write(f"{sha(open(p, encoding='utf-8').read())}  {p}\n")
     print("listo", flush=True)
 

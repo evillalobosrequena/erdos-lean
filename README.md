@@ -19,9 +19,10 @@ Enunciado oficial: `Erdos458.erdos_458` de formal-conjectures,
 | Incondicional: las excepciones tienen densidad natural 0 | `erdos_458_density_zero` | `Density.lean` |
 | Incondicional para `p_k ≤ 10^10` (CI principal) | `erdos_458_upto1e10` | `Upto1e10.lean` |
 | Incondicional para `p_k ≤ 10^12` (workflow `cert-1e12`) | `erdos_458_upto1e12` | `Upto1e12.lean` |
-| H2 (a lo sumo dos potencias de primo por hueco) para `p_k ≤ 10^10` | `gapH2_upto1e10` | `H2.lean` |
+| H2 (a lo sumo dos potencias de primo por hueco) para `p_k ≤ 10^10` | `gapH2_upto1e10` | `H2Upto1e10.lean` |
 | H2 para `p_k ≤ 10^12` (workflow `cert-1e12`) | `gapH2_upto1e12` | `H2Upto1e12.lean` |
-| Incondicional para `p_k ≤ 10^14` (sólo local, ver abajo) | `erdos_458_upto1e14` | generado |
+| H2 para `p_k ≤ 10^14` (ver abajo) | `gapH2_upto1e14` | generado |
+| Incondicional para `p_k ≤ 10^14` (ver abajo) | `erdos_458_upto1e14` | generado |
 
 Todo usa sólo `propext`, `Classical.choice` y `Quot.sound`; las verificaciones numéricas se
 comprueban con `decide +kernel` (nunca `native_decide`). Los datos de los certificados los genera
@@ -29,6 +30,9 @@ un script de Python, pero el kernel de Lean comprueba cada dato: un dato erróne
 la compilación.
 
 ### Reproducir la verificación hasta 10^14
+
+En GitHub: workflow manual `cert-1e14` (`.github/workflows/cert-shards.yml`), que reparte los
+módulos entre 20 máquinas. En local:
 
 Los datos (232 módulos, ~223 MB de Lean) no están en el repositorio. Se regeneran de forma
 determinista y se comprueban contra `scripts/Upto1e14.sha256`:

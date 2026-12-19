@@ -30,7 +30,6 @@ jobs:
           lake build ErdosLean.Lucas
           bash scripts/build_certs.sh 2 Upto1e12
           lake build ErdosLean.Upto1e12
-          bash scripts/build_certs.sh 2 Upto1e10
           lake build ErdosLean.H2Upto1e12
       - name: Axiomas
         run: |

@@ -29,6 +29,21 @@ comprueban con `decide +kernel` (nunca `native_decide`). Los datos de los certif
 un script de Python, pero el kernel de Lean comprueba cada dato: un dato erróneo sólo hace fallar
 la compilación.
 
+### Nota sobre el recuento de potencias (certificado hasta 10^12)
+
+Las cabeceras de los trozos de `ErdosLean/Upto1e12/` suman 110.788 registros. No son todas potencias
+propias de primo: `gen_cert.py` recorre las bases `q < ⌊√(2·10^12)⌋ + 1 = 1.414.214` que no tienen
+ningún factor primo menor que 1000 (salvo ser ellas mismas ese primo) y emite un registro por cada
+`q^j ≤ 2·10^12` con `j ≥ 2`. Así entran, además de los primos, 791 bases compuestas entre 10^6 y
+1.414.214 cuyos dos factores primos son ≥ 1009; para ellas sólo cabe `j = 2`. Por tanto:
+
+- potencias propias de primo `q^j ≤ 2·10^12`: 109.997
+- cuadrados de esas 791 bases compuestas: 791
+- total de registros: 110.788
+
+Los 791 registros extra son redundantes pero inofensivos: el kernel los comprueba igual y el
+teorema sólo usa los de base prima.
+
 ### Reproducir la verificación hasta 10^14
 
 En GitHub: workflow manual `cert-1e14` (`.github/workflows/cert-shards.yml`), que reparte los

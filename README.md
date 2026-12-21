@@ -76,11 +76,17 @@ Enunciado oficial: `Erdos1203.erdos_1203` de formal-conjectures, con
 | La variante `erdos_1203.variants.lower_bound` (`F(n) ≥ 1 − ε` para `n` grande), enunciado literal | `erdos_1203_lower_bound` | `E1203/LowerBound.lean` |
 | Desigualdad de Turán para los primos de un conjunto finito | `turan` | `E1203/Turan.lean` |
 | Para cada `M`, `{n : F(n) ≤ M}` tiene densidad natural 0 (es decir, `F → ∞` en casi todo `n`) | `density_F_le_zero` | `E1203/Density.lean` |
+| Condicional: `ShortIntervalOmega A ε` ⇒ `erdos_1203`, con `F(n) ≥ (ε/A)·log(A·log log n)` | `erdos_1203_of_shortInterval` | `E1203/Conditional.lean` |
 
 Ideas: para `F(n) ≥ 1` se toma `k ∈ [y#, 2·y#)` con `y# ∣ n + k`, de modo que
 `ω(n+k) ≥ π(y) ≥ log(y#)/log y`, y la cota de Chebyshev `log(y#) ≥ y/2` (de Mathlib) hace que el
 cociente tienda a 1. Para la densidad, `F(n) ≥ ω(n+16) · log log 16 / log 16` y, por Turán y la
 divergencia de `∑ 1/p`, los enteros con `ω(m) ≤ t` tienen densidad 0.
+
+La hipótesis `ShortIntervalOmega A ε` dice que, para todo `n` grande, algún `m` en
+`[n + 16, n + (log n)^A]` tiene al menos `ε · log log n` factores primos distintos. Un entero típico
+cerca de `n` tiene unos `log log n`, así que se espera para todo `A ≥ 1` y `ε < 1`. Basta con un
+solo par `A, ε > 0`.
 
 Por qué la versión completa es difícil: sólo ayudan los `k = n^{o(1)}`, y en intervalos tan cortos
 el teorema chino del resto y la criba sólo controlan divisores menores que la longitud del

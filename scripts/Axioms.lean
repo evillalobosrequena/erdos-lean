@@ -3,7 +3,7 @@ import ErdosLean
 /-!
 # Informe de axiomas
 
-Recorre automáticamente todos los teoremas del espacio de nombres `Erdos458Work` (no hace falta
+Recorre automáticamente todos los teoremas de los espacios de nombres `Erdos458Work` y `Erdos1203Work` (no hace falta
 añadir aquí los teoremas nuevos) e imprime, para cada uno, una línea
 
     ESTADO nombre [axiomas]
@@ -19,7 +19,7 @@ CI. Añade aquí, p. ej., `` `Erdos458Work.mi_lema ``. -/
 def pendientes : List Name := []
 
 /-- Espacios de nombres que se revisan. -/
-def espacios : List Name := [`Erdos458Work]
+def espacios : List Name := [`Erdos458Work, `Erdos1203Work]
 
 elab "#axiom_report" : command => do
   let env ← getEnv

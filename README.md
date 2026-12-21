@@ -62,3 +62,26 @@ lake env lean scripts/Axioms14.lean
 `build_big.sh` compila 8 módulos a la vez (cada proceso de Lean usa unos 3 GB) y se puede
 interrumpir y relanzar sin perder lo hecho. Los ficheros compilados ocupan varios GB en
 `.lake/build/lib/lean/ErdosLean/Upto1e14/`.
+
+## Erdős #1203 (`ErdosLean/E1203/`)
+
+Enunciado oficial: `Erdos1203.erdos_1203` de formal-conjectures, con
+`F(n) = ⨆ k, ω(n+k) · log log k / log k`; la pregunta es si `F(n) → ∞`. Sigue abierto.
+
+| Resultado | Teorema | Archivo |
+|---|---|---|
+| El supremo está acotado para cada `n` (sin esto el `⨆` de Lean valdría 0) | `bddAbove_term` | `E1203/Omega.lean` |
+| Cota elemental `ω(m) ≤ z + log m / log z` para todo `z > 1` | `omega_le` | `E1203/Omega.lean` |
+| `F(n) ≥ 1` para **todo** `n` | `one_le_F` | `E1203/LowerBound.lean` |
+| La variante `erdos_1203.variants.lower_bound` (`F(n) ≥ 1 − ε` para `n` grande), enunciado literal | `erdos_1203_lower_bound` | `E1203/LowerBound.lean` |
+| Desigualdad de Turán para los primos de un conjunto finito | `turan` | `E1203/Turan.lean` |
+| Para cada `M`, `{n : F(n) ≤ M}` tiene densidad natural 0 (es decir, `F → ∞` en casi todo `n`) | `density_F_le_zero` | `E1203/Density.lean` |
+
+Ideas: para `F(n) ≥ 1` se toma `k ∈ [y#, 2·y#)` con `y# ∣ n + k`, de modo que
+`ω(n+k) ≥ π(y) ≥ log(y#)/log y`, y la cota de Chebyshev `log(y#) ≥ y/2` (de Mathlib) hace que el
+cociente tienda a 1. Para la densidad, `F(n) ≥ ω(n+16) · log log 16 / log 16` y, por Turán y la
+divergencia de `∑ 1/p`, los enteros con `ω(m) ≤ t` tienen densidad 0.
+
+Por qué la versión completa es difícil: sólo ayudan los `k = n^{o(1)}`, y en intervalos tan cortos
+el teorema chino del resto y la criba sólo controlan divisores menores que la longitud del
+intervalo, lo que da exactamente la constante 1 de `one_le_F`.

@@ -14,7 +14,7 @@ if [ "$sorry" -eq 0 ] && ! grep -qE '^ERROR|error:' "$ax" && [ "$total" -gt 0 ];
 else
   estado="❌ Hay sorry no permitidos o errores"
 fi
-echo "# Erdős #458 — estado de las pruebas"
+echo "# Erdős #458 y #1203 — estado de las pruebas"
 echo
 echo "$estado"
 echo

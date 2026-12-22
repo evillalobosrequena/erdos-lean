@@ -88,6 +88,13 @@ La hipótesis `ShortIntervalOmega A ε` dice que, para todo `n` grande, algún `
 cerca de `n` tiene unos `log log n`, así que se espera para todo `A ≥ 1` y `ε < 1`. Basta con un
 solo par `A, ε > 0`.
 
+Plausibilidad (detalle en inglés en [erdos-1203](https://github.com/evillalobosrequena/erdos-1203#the-short-interval-hypothesis)):
+por Sathe–Selberg la proporción de `m ≤ x` con `ω(m) ≤ ε log log x` es `(log x)^{−Q(ε)+o(1)}` con
+`Q(ε) = 1 − ε + ε log ε > 0`, de modo que en un modelo aleatorio la probabilidad de que toda la
+ventana de `(log n)^A` enteros sea atípica es sumable en `n` para `A ≥ 1`. Además, el teorema chino
+del resto ya da sin hipótesis un `m` de la ventana con `ω(m) ≥ (1+o(1)) A log log n / log log log n`:
+la hipótesis sólo pide ganar un factor del orden de `log log log n`.
+
 Por qué la versión completa es difícil: sólo ayudan los `k = n^{o(1)}`, y en intervalos tan cortos
 el teorema chino del resto y la criba sólo controlan divisores menores que la longitud del
 intervalo, lo que da exactamente la constante 1 de `one_le_F`.
